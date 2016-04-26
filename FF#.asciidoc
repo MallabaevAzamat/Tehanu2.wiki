@@ -1,0 +1,21 @@
+module internal Microsoft.FSharp.Compiler.TehanuTranslator
+
+open Tehanu.Core.Ast
+
+type SynExpr with
+  member this.ToExpr(): Expr =
+    match this with
+    | SynExpr.App(_, _, l, r, _) -> Expr.App(l.ToExpr(), r.ToExpr())
+    | IfThenElse(c, t, Some(e)) -> Expr.If(c.ToExpr(), t.ToExpr(), e.ToExpr())
+    | Null(_) -> Expr.Nil
+    | _ -> Expr.Nil
+
+type SynModuleDecl with
+  member this.ToLet(): Expr =
+    match this with
+    | Let(_, bs, _) -> 
+      for b in bs do
+        match b with
+        | SynBinding(a, k, l, m, at, p, v, pa, re, e, _, m, sp) ->
+           Nil
+    | _ -> Nil
