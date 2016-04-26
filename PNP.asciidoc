@@ -1,0 +1,6 @@
+[PegGrammar(start, grammar {
+  name: string = ...
+  const: Expr = ...
+  all: Expr = s"all"s name+ ":" expr
+  exist: Expr = s"exist"s name+ s":"s expr
+]
