@@ -1,0 +1,26 @@
+namespace Tehanu.Core.Ast
+                                                    
+type Expr =
+  | Let of name:string * args:seq<Arg> * ret:Arg * eff:string * exp:Expr
+  | Var of name:string * isSpliced:bool
+  | Cst of name:string * typ:string
+  | App of f:Expr * arg:Expr
+  | Ext of Extension
+  | Seq of f:Expr * s:Expr
+  | If of c:Expr * t:Expr * e:Expr
+  | All of seq<string> * Expr
+  | Est of seq<string> * Expr
+
+and Arg =
+  | Arg of name:string * typ:Expr * guard:Expr
+
+and abstract Extension =
+  abstract Reduce: unit -> Expr
+
+type Module(name: string, lets: seq<Expr>) =
+  member this.Name = name
+  member this.Lets = lets
+
+type BinOp(left: Expr, name: string * bool, right: Expr) =
+  inherit Extension()
+  override Reduce() = App(App(Var(name), left), right)
