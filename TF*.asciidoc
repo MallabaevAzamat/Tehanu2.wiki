@@ -1,0 +1,39 @@
+namespace Tehanu.ToFStar
+
+open Tehanu.Core.Ast
+
+open FStar.Parser.Ast
+
+type Expr with
+  member this.ToLets(): list[decl] =
+    match this with
+    | Let(name, args, ret, eff, exp) ->
+      [Val([], name, this.ToType(args, ret, eff)),
+       ToplevelLet([], false, [])]
+    | _ -> []
+
+  member this.ToExpr(): term' =
+    match this with
+    | Nil -> term'.Wild
+    | Const(c, t) -> this.ToConst()
+    | If(c, t, e) -> term'.If(c.ToExpr(), t.ToExpr(), e.ToExpr())
+    | App(f, a) -> term'.App(f.ToExpr(), a.ToExpr(), FsTypApp)
+    | Seq(f, s) -> term'.Seq(f.ToExpr(), s.ToExpr())
+    | Var(e) -> this.ToVar() 
+    | All(xs, e) -> QForall([], [for x in xs do [x.ToExpr()]], e.ToExpr())
+    | Exist(xs, e) -> QExist([], [for x in xs do [x.ToExpr()]], e.ToExpr())                                           
+    | Ext(ext) -> ext.Reduce().ToExpr()
+
+and abstract Extension =
+  abstract Reduce: unit -> Expr
+
+type Module with
+  member this.ToModule(): modul =
+    Module(this.Name.ToIdent(), [
+      for l in this.Lets do
+        for x in l.ToLets() do
+          yield x])
+
+type Op(left: Expr, name: string * bool, right: Expr) =
+  inherit Extension()
+  override Reduce() = App(App(Var(name), left), right)
